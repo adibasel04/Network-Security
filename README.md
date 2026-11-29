@@ -122,6 +122,7 @@ Strengths
 - RSA-PSS digital signatures help verify message integrity and sender identity.
 - X.509 certificates provide a structured way to establish trust in public keys.
 - Helps protect against message tampering and unauthorized access.
+- 
 Limitations
 - Relies on Certificate Authorities (CAs), so compromised or untrusted certificates can create security risks.
 - No built-in replay attack protection.
