@@ -2,25 +2,33 @@
 
 ## Overview
 
-This project presents a full implementation and evaluation of secure email communication protocols, focusing on Pretty Good Privacy (PGP) and S/MIME. Traditional email systems such as SMTP do not provide guarantees for confidentiality, integrity, authentication, or non-repudiation.
+This project implements and evaluates two secure email protocols: Pretty Good Privacy (PGP) and S/MIME. Traditional email systems such as SMTP do not guarantee confidentiality, integrity, authentication, or non-repudiation.
 
-This work implements the PGP protocol using modern cryptographic techniques and compares it with S/MIME in terms of security, performance, and usability.
+Both protocols are implemented in Python with modern cryptography and compared on security, performance, and usability.
+
+| Part | Implemented by |
+|------|----------------|
+| PGP implementation | Yateeka Goyal |
+| S/MIME implementation | Aditya Sharma |
 
 ---
 
 ## Features
 
-- Python-based implementation of the PGP protocol  
-- Hybrid encryption using AES-GCM and RSA  
-- SHA-256 hashing for message integrity  
-- RSA-based digital signatures  
-- Data compression using zlib  
-- Performance benchmarking for AES and RSA  
-- Simulation of real-world attacks including:
-    - EFAIL  
-    - Key spoofing  
-    - Replay attacks  
-    - Ciphertext manipulation  
+### PGP
+- Hybrid encryption using AES-GCM and RSA
+- SHA-256 hashing for message integrity
+- RSA-based digital signatures
+- Data compression using zlib
+- Performance benchmarking for AES and RSA
+- Analysis of real-world attacks: EFAIL, key spoofing, replay attacks, ciphertext manipulation
+
+### S/MIME (v4, RFC 8551)
+- AES-128-GCM authenticated encryption of the message content
+- RSA-2048 with OAEP to wrap the content encryption key (CEK)
+- RSA-PSS digital signatures with SHA-256
+- X.509v3 certificates (self-signed, for simulation)
+- UUID-based replay detection added on top of the protocol
 
 ---
 
@@ -29,110 +37,141 @@ This work implements the PGP protocol using modern cryptographic techniques and 
 ```
 Network-Security/
 │
-├── main.py             # End-to-end workflow orchestration
-├── encryption.py       # AES-GCM encryption and RSA-OAEP
-├── signature.py        # RSA signature generation and verification
-├── key_generation.py   # RSA and ECC key generation
-├── hashing.py          # SHA-256 hashing
-├── compression.py      # Data compression (zlib)
-├── benchmark.py        # Performance measurement
-├── attack_demo.py      # Security attack simulations
-├── README.md
+├── main.py               # PGP end-to-end workflow
+├── encryption.py         # AES-GCM encryption and RSA-OAEP
+├── signature.py          # RSA signature generation and verification
+├── key_generation.py     # RSA and ECC key generation
+├── hashing.py            # SHA-256 hashing
+├── compression.py        # Data compression (zlib)
+├── benchmark.py          # Performance measurement
+├── encryption_2.py
+├── hashing_2.py
+├── compression_2.py
+├── benchmark_2.py
+├── S_MIME/               # S/MIME implementation
+├── S_MIME_results.py     # Runs the S/MIME workflow and reports results
+├── results/              # Output results
+├── requirements.txt
+├── Network_Security (3).pdf   # Project presentation
+└── README.md
 ```
 
 ---
 
 ## System Workflow
 
-### Sender Side
-1. Compress the message  
-2. Generate SHA-256 hash  
-3. Sign the hash using RSA private key  
-4. Encrypt the message using AES-GCM  
-5. Encrypt the session key using RSA  
+### PGP
 
-### Receiver Side
-1. Decrypt session key using RSA  
-2. Decrypt message using AES-GCM  
-3. Verify digital signature  
+**Sender**
+1. Compress the message
+2. Generate a SHA-256 hash
+3. Sign the hash with the sender's RSA private key
+4. Encrypt the message with AES-GCM
+5. Encrypt the session key with RSA
+
+**Receiver**
+1. Decrypt the session key with RSA
+2. Decrypt the message with AES-GCM
+3. Verify the digital signature
+
+### S/MIME
+
+**Sender**
+1. Attach a UUID to the message (replay protection)
+2. Sign with the sender's private key (RSA-PSS)
+3. Encrypt with a random AES-128-GCM content encryption key (CEK)
+4. Wrap the CEK with the receiver's public key (RSA-OAEP)
+5. Transmit: ciphertext | nonce | wrapped CEK | signature
+
+**Receiver**
+1. Unwrap the CEK with the receiver's private key
+2. Decrypt with AES-GCM (the auth tag detects tampering)
+3. Check the UUID and drop the message if it was seen before
+4. Verify the signature with the sender's public key
+5. Deliver the authenticated plaintext
 
 ---
 
 ## Installation
 
 ```
-git clone https://github.com/Yateeka/Network-Security.git
+git clone https://github.com/adibasel04/Network-Security.git
 cd Network-Security
-pip install cryptography
+pip install -r requirements.txt
 ```
 
 ---
 
 ## Usage
 
-### Run Benchmarks
+### PGP benchmarks
 
 ```
 python benchmark.py
 ```
 
-### Run Attack Demonstrations
+### S/MIME workflow and results
 
 ```
-python attack_demo.py
+python S_MIME_results.py
 ```
 
 ---
 
 ## Performance Summary
 
-- AES-128 and AES-256 show similar performance across message sizes  
-- AES-256 provides stronger long-term security  
-- RSA-2048 operations are the main performance bottleneck  
+### PGP
+- AES-128 and AES-256 show similar performance across message sizes
+- AES-256 provides stronger long-term security
+- RSA-2048 operations are the main performance bottleneck
+
+### S/MIME
+- AES-128-GCM encrypts efficiently with relatively low overhead
+- RSA-2048 operations, especially key wrapping and digital signatures, take most of the processing time
+- Certificate validation and signature verification add extra overhead
+- Overall performance depends on message size, key size, and certificate handling
 
 ---
 
 ## Security Analysis
 
-### Strengths
+### PGP
 
-- Ensures confidentiality, integrity, and authenticity  
-- Resistant to ciphertext tampering using AES-GCM  
-- Mitigates EFAIL-style vulnerabilities  
+**Strengths**
+- Ensures confidentiality, integrity, and authenticity
+- Resistant to ciphertext tampering using AES-GCM
+- Mitigates EFAIL-style vulnerabilities
 
-### Limitations
+**Limitations**
+- Vulnerable to key spoofing because of its decentralized trust model
+- No built-in replay attack protection
+- Complex key management for users
 
-- Vulnerable to key spoofing due to decentralized trust model  
-- No built-in replay attack protection  
-- Complex key management for users  
+### S/MIME
+
+**Strengths**
+- Provides confidentiality, integrity, and sender authenticity
+- AES-GCM detects unauthorized changes to encrypted messages
+- RSA-PSS signatures verify message integrity and sender identity
+- X.509 certificates provide a structured way to establish trust in public keys
+
+**Attacks handled in this implementation**
+- Tampered ciphertext: rejected by the AES-GCM auth tag
+- Wrong sender key: RSA-PSS signature verification fails
+- Replayed message: duplicate UUID detected and dropped
+
+**Limitations**
+- Relies on Certificate Authorities (CAs), so compromised or untrusted certificates create security risks
+- The S/MIME standard has no built-in replay protection; this implementation adds UUID tracking to cover it
+- Certificate expiration, revocation, and validation need additional management
+- RSA operations can become a performance bottleneck with larger keys
+- Users must manage certificates and private keys securely
 
 ---
 
-
-Performance Summary
-- AES-128-GCM provides efficient encryption with relatively low overhead.
-- RSA-2048 operations, particularly key wrapping and digital signatures, contribute most to processing time.
-- Certificate validation and signature verification add extra processing overhead.
-- Overall performance depends on message size, key size, and certificate handling.
-
-Security Analysis
-Strengths
-- Provides confidentiality, integrity, and sender authenticity.
-- AES-GCM detects unauthorized changes to encrypted messages.
-- RSA-PSS digital signatures help verify message integrity and sender identity.
-- X.509 certificates provide a structured way to establish trust in public keys.
-- Helps protect against message tampering and unauthorized access.
-- 
-Limitations
-- Relies on Certificate Authorities (CAs), so compromised or untrusted certificates can create security risks.
-- No built-in replay attack protection.
-- Certificate expiration, revocation, and validation require additional management.
-- RSA operations can become a performance bottleneck, especially with larger keys.
-- Requires users to manage certificates and private keys securely.
-
 ## Comparison: PGP vs S/MIME
 
-| Feature            | PGP (RFC 4880) | S/MIME (RFC 5751) |
+| Feature            | PGP (RFC 4880) | S/MIME (RFC 8551) |
 |--------------------|----------------|-------------------|
 | Trust Model        | Web of Trust   | PKI (CA-based)    |
 | Key Distribution   | Decentralized  | Centralized       |
@@ -146,40 +185,41 @@ PGP offers stronger decentralization and privacy, while S/MIME provides easier d
 
 ## Concepts Covered
 
-- Hybrid encryption  
-- AES-GCM and symmetric cryptography  
-- RSA key exchange and digital signatures  
-- SHA-256 hashing  
-- Web of Trust vs PKI  
-- Authenticated encryption (AEAD)  
-- Cryptographic security models (IND-CCA2, UF-CMA)  
+- Hybrid encryption
+- AES-GCM and symmetric cryptography
+- RSA key exchange and digital signatures
+- SHA-256 hashing
+- Web of Trust vs PKI
+- Authenticated encryption (AEAD)
+- Cryptographic security models (IND-CCA2, UF-CMA)
 
 ---
 
 ## Future Improvements
 
-- Integration of elliptic curve cryptography (ECC)  
-- Implementation of forward secrecy  
-- Improved key distribution mechanisms  
-- Enhanced usability for non-technical users  
+- Integration of elliptic curve cryptography (ECC)
+- Implementation of forward secrecy
+- Improved key distribution mechanisms
+- Enhanced usability for non-technical users
 
 ---
 
 ## Authors
 
-Yateeka Goyal  
-Aditya Sharma  
-Department of Computer Science  
-Georgia State University  
+- Yateeka Goyal (PGP)
+- Aditya Sharma (S/MIME)
+
+Department of Computer Science, Georgia State University
 
 ---
 
 ## References
 
-- RFC 4880 (OpenPGP)  
-- RFC 5751 (S/MIME)  
-- NIST SP 800-57  
-- Python Cryptography Library  
+- RFC 4880 (OpenPGP)
+- RFC 8551 (S/MIME Version 4.0)
+- RFC 5280 (X.509 Certificates)
+- NIST SP 800-57
+- Python Cryptography Library
 
 ---
 
