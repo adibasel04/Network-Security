@@ -108,6 +108,27 @@ python attack_demo.py
 
 ---
 
+
+Performance Summary
+- AES-128-GCM provides efficient encryption with relatively low overhead.
+- RSA-2048 operations, particularly key wrapping and digital signatures, contribute most to processing time.
+- Certificate validation and signature verification add extra processing overhead.
+- Overall performance depends on message size, key size, and certificate handling.
+
+Security Analysis
+Strengths
+- Provides confidentiality, integrity, and sender authenticity.
+- AES-GCM detects unauthorized changes to encrypted messages.
+- RSA-PSS digital signatures help verify message integrity and sender identity.
+- X.509 certificates provide a structured way to establish trust in public keys.
+- Helps protect against message tampering and unauthorized access.
+Limitations
+- Relies on Certificate Authorities (CAs), so compromised or untrusted certificates can create security risks.
+- No built-in replay attack protection.
+- Certificate expiration, revocation, and validation require additional management.
+- RSA operations can become a performance bottleneck, especially with larger keys.
+- Requires users to manage certificates and private keys securely.
+
 ## Comparison: PGP vs S/MIME
 
 | Feature            | PGP (RFC 4880) | S/MIME (RFC 5751) |
